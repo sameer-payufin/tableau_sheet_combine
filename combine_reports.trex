@@ -7,7 +7,7 @@
     <author name="SMB" email="support@example.com" organization="SMB" website="https://example.com"/>
     <min-api-version>1.4</min-api-version>
     <source-location>
-      <url>http://localhost:8765/index.html</url>
+      <url>https://sameer-payufin.github.io/tableau_sheet_combine/index.html</url>
     </source-location>
     <icon>iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAABHNCSVQICAgIfAhkiAAAAAlwSFlzAAALEwAACxMBAJqcGAAAAlhJREFUOI2Nkt9vy1EYh5/3bbsvRSySCZbIxI+ZCKsN2TKEMJFwd+Ov4MLFLkiIuBLuwCVXLvwJpDJh2nQskVoTSyRbRYQsm2Xf7uf1u/i2+jVxnuTkPec95z3vc55Rd2dUnbNzrCqfYAvGapKdKvFNNat5MQ/Qxq7HORzAVfc7T/RE/DAAqO3Ai/jrBpVWABhbpPABb9lLPfAZr9hmsG3Jj6N+AwLJVe+M+N3AkN4IcMdrMXHOOHsKTgHPAzJJdyUHGQp2GNz0Rt5R4OaVJJSgsNvv40vThOPmNrOBJN9/RreMLHvTzF7ADkDoNNj2TLLVWiB5tJjvE6wF+nLLT9LG1IQswVNwFcBSdoH1v0ADuTfaBPmwKJSmHvkzBsMz0OXLnzWI7O/wj9TT5Y9x3AREBPMnzpTYeR+nO2b2tPZG/a6htfZ7gYjrDXTp3eX/dLXxO8gBw/g8IfD5HXAS2C1ohLRLwXGIoP1A/EEuWt3mBsG2/1e0O6cTUXaJACVCdMNZ0gPKNnP93Y2f9E73RR4NLtscKPfSLAhfxbWfYYaM0yS6Dsl6wPQc2SnYCzSZzBMa0fU8cVYOzaAvZiSogf4oMCZNMWYFi0JMrJzKlMNvD/BUFDLRSYlBv0IQYbJN5G7BYkwTq5UAV/BhkJjCwxLYiP2CeBjY3fBnB0yqGYf5MRwAkD/LZfYLc+AYFz8BPiPgFVkzrMnZqb42bwKb81INVZBSasrXqfYXREJ79ufAEW6P0U/LKlwc2cTjMD6u5EzqQmLNI+V9BAEQD4mBcNiO5P+sAdmB/0u/ADXBOGFD+UviAAAAAElFTkSuQmCC</icon>
     <permissions>
