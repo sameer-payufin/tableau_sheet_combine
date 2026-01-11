@@ -1,0 +1,1843 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Combine Sheets Downloader</title>
+    <!-- Local Tableau Extensions API -->
+    <script src="./tableau-extensions.min.js"></script>
+    <!-- SheetJS for Excel export -->
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.0/package/dist/xlsx.full.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap');
+        
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        
+        body {
+            font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: linear-gradient(135deg, #0d1117 0%, #161b22 50%, #21262d 100%);
+            min-height: 100vh;
+            padding: 24px;
+            color: #e6edf3;
+        }
+        
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+        
+        .header {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            margin-bottom: 28px;
+        }
+        
+        .logo {
+            width: 48px;
+            height: 48px;
+            background: linear-gradient(135deg, #58a6ff 0%, #1f6feb 100%);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            box-shadow: 0 8px 24px rgba(88, 166, 255, 0.25);
+        }
+        
+        h1 {
+            font-size: 1.75rem;
+            font-weight: 700;
+            background: linear-gradient(90deg, #58a6ff, #a371f7);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .subtitle {
+            font-size: 0.9rem;
+            color: #8b949e;
+            margin-top: 4px;
+        }
+        
+        .card {
+            background: rgba(22, 27, 34, 0.8);
+            border-radius: 16px;
+            padding: 24px;
+            margin-bottom: 20px;
+            border: 1px solid rgba(48, 54, 61, 0.8);
+            backdrop-filter: blur(12px);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+        }
+        
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid rgba(48, 54, 61, 0.8);
+        }
+        
+        .card-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #e6edf3;
+        }
+        
+        .select-all-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .sheet-item {
+            display: flex;
+            align-items: center;
+            padding: 14px 18px;
+            margin-bottom: 10px;
+            background: rgba(33, 38, 45, 0.6);
+            border-radius: 10px;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            cursor: pointer;
+            border: 1px solid transparent;
+        }
+        
+        .sheet-item:hover {
+            background: rgba(56, 139, 253, 0.1);
+            border-color: rgba(56, 139, 253, 0.3);
+            transform: translateX(4px);
+        }
+        
+        .sheet-item.selected {
+            background: rgba(56, 139, 253, 0.15);
+            border-color: rgba(56, 139, 253, 0.4);
+        }
+        
+        .checkbox-wrapper {
+            position: relative;
+            margin-right: 14px;
+        }
+        
+        .checkbox-wrapper input[type="checkbox"] {
+            appearance: none;
+            width: 22px;
+            height: 22px;
+            border: 2px solid #484f58;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            background: transparent;
+        }
+        
+        .checkbox-wrapper input[type="checkbox"]:checked {
+            background: linear-gradient(135deg, #58a6ff 0%, #1f6feb 100%);
+            border-color: #58a6ff;
+        }
+        
+        .checkbox-wrapper input[type="checkbox"]:checked::after {
+            content: '✓';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: white;
+            font-size: 14px;
+            font-weight: bold;
+        }
+        
+        .sheet-item label {
+            flex: 1;
+            cursor: pointer;
+            font-size: 0.95rem;
+            font-weight: 500;
+        }
+        
+        .sheet-item .row-count {
+            color: #8b949e;
+            font-size: 0.85rem;
+            background: rgba(110, 118, 129, 0.15);
+            padding: 4px 10px;
+            border-radius: 20px;
+        }
+        
+        .actions {
+            display: flex;
+            gap: 14px;
+            flex-wrap: wrap;
+        }
+        
+        button {
+            padding: 14px 28px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            font-family: inherit;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #238636 0%, #2ea043 100%);
+            color: white;
+            box-shadow: 0 4px 16px rgba(46, 160, 67, 0.3);
+        }
+        
+        .btn-primary:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 24px rgba(46, 160, 67, 0.4);
+        }
+        
+        .btn-primary:disabled {
+            background: #21262d;
+            color: #484f58;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+        
+        .btn-secondary {
+            background: rgba(110, 118, 129, 0.15);
+            color: #e6edf3;
+            border: 1px solid rgba(110, 118, 129, 0.4);
+        }
+        
+        .btn-secondary:hover:not(:disabled) {
+            background: rgba(110, 118, 129, 0.25);
+            border-color: rgba(110, 118, 129, 0.6);
+        }
+        
+        .btn-secondary:disabled {
+            color: #484f58;
+            cursor: not-allowed;
+        }
+        
+        .status {
+            margin-top: 20px;
+            padding: 16px 20px;
+            border-radius: 10px;
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .status.loading {
+            background: rgba(210, 153, 34, 0.1);
+            border: 1px solid rgba(210, 153, 34, 0.3);
+            color: #d29922;
+        }
+        
+        .status.success {
+            background: rgba(46, 160, 67, 0.1);
+            border: 1px solid rgba(46, 160, 67, 0.3);
+            color: #3fb950;
+        }
+        
+        .status.error {
+            background: rgba(248, 81, 73, 0.1);
+            border: 1px solid rgba(248, 81, 73, 0.3);
+            color: #f85149;
+        }
+        
+        .hidden {
+            display: none !important;
+        }
+        
+        .preview-section {
+            margin-top: 24px;
+        }
+        
+        .preview-table-wrapper {
+            overflow-x: auto;
+            background: rgba(13, 17, 23, 0.6);
+            border-radius: 10px;
+            padding: 16px;
+            margin-top: 16px;
+        }
+        
+        .sheet-preview-title {
+            font-size: 1rem;
+            font-weight: 600;
+            color: #a371f7;
+            margin: 20px 0 12px;
+            padding-left: 4px;
+        }
+        
+        .sheet-preview-title:first-child {
+            margin-top: 0;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.82rem;
+        }
+        
+        th, td {
+            padding: 10px 14px;
+            text-align: left;
+            border-bottom: 1px solid rgba(48, 54, 61, 0.6);
+            white-space: nowrap;
+        }
+        
+        th {
+            background: rgba(56, 139, 253, 0.1);
+            color: #58a6ff;
+            font-weight: 600;
+            position: sticky;
+            top: 0;
+        }
+        
+        tr:hover td {
+            background: rgba(56, 139, 253, 0.05);
+        }
+        
+        .more-rows {
+            text-align: center;
+            color: #8b949e;
+            font-style: italic;
+        }
+        
+        .spinner {
+            display: inline-block;
+            width: 18px;
+            height: 18px;
+            border: 2px solid rgba(210, 153, 34, 0.3);
+            border-radius: 50%;
+            border-top-color: #d29922;
+            animation: spin 0.8s linear infinite;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 48px 24px;
+            color: #8b949e;
+        }
+        
+        .empty-state-icon {
+            font-size: 48px;
+            margin-bottom: 16px;
+            opacity: 0.5;
+        }
+        
+        .badge {
+            background: linear-gradient(135deg, #58a6ff 0%, #a371f7 100%);
+            color: white;
+            font-size: 0.75rem;
+            font-weight: 600;
+            padding: 3px 8px;
+            border-radius: 12px;
+            margin-left: 8px;
+        }
+
+        /* Animations */
+        .sheet-item {
+            animation: slideIn 0.3s ease forwards;
+            opacity: 0;
+        }
+        
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+        
+        /* Search Box */
+        .search-wrapper {
+            margin-bottom: 16px;
+            position: relative;
+        }
+        
+        .search-input {
+            width: 100%;
+            padding: 12px 16px 12px 44px;
+            font-size: 0.95rem;
+            font-family: inherit;
+            background: rgba(33, 38, 45, 0.8);
+            border: 1px solid rgba(48, 54, 61, 0.8);
+            border-radius: 10px;
+            color: #e6edf3;
+            outline: none;
+            transition: all 0.2s ease;
+        }
+        
+        .search-input:focus {
+            border-color: #58a6ff;
+            box-shadow: 0 0 0 3px rgba(88, 166, 255, 0.15);
+        }
+        
+        .search-input::placeholder {
+            color: #6e7681;
+        }
+        
+        .search-icon {
+            position: absolute;
+            left: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #6e7681;
+            font-size: 1.1rem;
+            pointer-events: none;
+        }
+        
+        .search-clear {
+            position: absolute;
+            right: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: rgba(110, 118, 129, 0.3);
+            border: none;
+            color: #8b949e;
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 14px;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 0;
+            transition: all 0.2s ease;
+        }
+        
+        .search-clear:hover {
+            background: rgba(110, 118, 129, 0.5);
+            color: #e6edf3;
+        }
+        
+        .search-clear.visible {
+            display: flex;
+        }
+        
+        /* Options Card */
+        .options-card {
+            padding: 20px;
+        }
+        
+        .options-card .card-header {
+            margin-bottom: 16px;
+            padding-bottom: 12px;
+        }
+        
+        .options-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        
+        .option-item {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 12px 16px;
+            background: rgba(33, 38, 45, 0.6);
+            border-radius: 10px;
+            transition: all 0.2s ease;
+        }
+        
+        .option-item:hover {
+            background: rgba(33, 38, 45, 0.8);
+        }
+        
+        .option-text {
+            flex: 1;
+        }
+        
+        .option-title {
+            display: block;
+            font-size: 0.95rem;
+            font-weight: 500;
+            color: #e6edf3;
+            cursor: pointer;
+            margin-bottom: 2px;
+        }
+        
+        .option-desc {
+            display: block;
+            font-size: 0.8rem;
+            color: #8b949e;
+        }
+        
+        /* Toggle Switch */
+        .toggle-wrapper {
+            position: relative;
+            width: 48px;
+            height: 26px;
+            flex-shrink: 0;
+        }
+        
+        .toggle-input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+            position: absolute;
+        }
+        
+        .toggle-label {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(110, 118, 129, 0.4);
+            transition: all 0.3s ease;
+            border-radius: 26px;
+        }
+        
+        .toggle-label::before {
+            content: '';
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            left: 3px;
+            bottom: 3px;
+            background: white;
+            transition: all 0.3s ease;
+            border-radius: 50%;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+        }
+        
+        .toggle-input:checked + .toggle-label {
+            background: linear-gradient(135deg, #238636 0%, #2ea043 100%);
+        }
+        
+        .toggle-input:checked + .toggle-label::before {
+            transform: translateX(22px);
+        }
+        
+        .toggle-input:focus + .toggle-label {
+            box-shadow: 0 0 0 3px rgba(46, 160, 67, 0.2);
+        }
+        
+        .no-results {
+            text-align: center;
+            padding: 32px 16px;
+            color: #8b949e;
+        }
+        
+        .no-results-icon {
+            font-size: 32px;
+            margin-bottom: 8px;
+            opacity: 0.5;
+        }
+        
+        .sheet-item.hidden-by-search {
+            display: none;
+        }
+        
+        .match-count {
+            font-size: 0.8rem;
+            color: #6e7681;
+            margin-left: 8px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="logo">📊</div>
+            <div>
+                <h1>Combine Sheets Downloader</h1>
+                <p class="subtitle">Select multiple sheets and download as a single Excel file</p>
+            </div>
+        </div>
+        
+        <div class="card">
+            <div class="card-header">
+                <span class="card-title">Available Sheets <span id="matchCount" class="match-count"></span></span>
+                <div class="select-all-wrapper">
+                    <div class="checkbox-wrapper">
+                        <input type="checkbox" id="selectAll">
+                    </div>
+                    <label for="selectAll" style="cursor: pointer; font-size: 0.9rem; color: #8b949e;">Select All</label>
+                </div>
+            </div>
+            <div class="search-wrapper">
+                <span class="search-icon">🔍</span>
+                <input type="text" id="searchInput" class="search-input" placeholder="Search sheets...">
+                <button id="searchClear" class="search-clear">×</button>
+            </div>
+            <div id="sheetsList">
+                <div class="empty-state">
+                    <div class="empty-state-icon">📋</div>
+                    <p>Loading sheets...</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="card options-card">
+            <div class="card-header">
+                <span class="card-title">Download Options</span>
+            </div>
+            <div class="options-grid">
+                <div class="option-item">
+                    <div class="toggle-wrapper">
+                        <input type="checkbox" id="includeCombined" class="toggle-input" checked>
+                        <label for="includeCombined" class="toggle-label"></label>
+                    </div>
+                    <div class="option-text">
+                        <label for="includeCombined" class="option-title">Include Combined Sheet</label>
+                        <span class="option-desc">Merge all selected sheets side-by-side in one sheet</span>
+                    </div>
+                </div>
+                <div class="option-item">
+                    <div class="toggle-wrapper">
+                        <input type="checkbox" id="includeIndividual" class="toggle-input" checked>
+                        <label for="includeIndividual" class="toggle-label"></label>
+                    </div>
+                    <div class="option-text">
+                        <label for="includeIndividual" class="option-title">Include Individual Sheets</label>
+                        <span class="option-desc">Each selected sheet as a separate Excel tab</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="actions">
+            <button class="btn-primary" id="downloadBtn" disabled>
+                <span>⬇️</span> Download Excel
+            </button>
+            <button class="btn-secondary" id="previewBtn" disabled>
+                <span>👁️</span> Preview Data
+            </button>
+        </div>
+        
+        <div id="status" class="status hidden"></div>
+        
+        <div id="previewSection" class="card preview-section hidden">
+            <div class="card-header">
+                <span class="card-title">Data Preview <span class="badge">First 5 rows</span></span>
+            </div>
+            <div id="previewContent" class="preview-table-wrapper"></div>
+        </div>
+    </div>
+
+    <script>
+        let worksheets = [];
+        let worksheetData = {};
+        
+        // Initialize the extension
+        document.addEventListener('DOMContentLoaded', function() {
+            tableau.extensions.initializeAsync().then(() => {
+                console.log('Extension initialized successfully');
+                loadWorksheets();
+            }).catch(err => {
+                console.error('Initialization error:', err);
+                showStatus(`Error initializing extension: ${err.message}`, 'error');
+                document.getElementById('sheetsList').innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">⚠️</div>
+                        <p>Failed to initialize. Make sure this extension is running inside Tableau.</p>
+                    </div>
+                `;
+            });
+        });
+        
+        function loadWorksheets() {
+            const dashboard = tableau.extensions.dashboardContent.dashboard;
+            worksheets = dashboard.worksheets;
+            
+            const container = document.getElementById('sheetsList');
+            
+            if (worksheets.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">📭</div>
+                        <p>No worksheets found in this dashboard</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            container.innerHTML = '';
+            
+            worksheets.forEach((ws, index) => {
+                const div = document.createElement('div');
+                div.className = 'sheet-item';
+                div.style.animationDelay = `${index * 0.05}s`;
+                div.innerHTML = `
+                    <div class="checkbox-wrapper">
+                        <input type="checkbox" id="sheet_${index}" class="sheet-checkbox" data-index="${index}">
+                    </div>
+                    <label for="sheet_${index}">${ws.name}</label>
+                    <span class="row-count" id="count_${index}">Loading...</span>
+                `;
+                container.appendChild(div);
+                
+                // Add click handler for the entire row
+                div.addEventListener('click', (e) => {
+                    if (e.target.type !== 'checkbox') {
+                        const checkbox = div.querySelector('input[type="checkbox"]');
+                        checkbox.checked = !checkbox.checked;
+                        checkbox.dispatchEvent(new Event('change', { bubbles: true }));
+                    }
+                });
+                
+                // Get row count for each sheet
+                ws.getSummaryDataAsync().then(data => {
+                    document.getElementById(`count_${index}`).textContent = `${data.data.length} rows`;
+                }).catch(err => {
+                    document.getElementById(`count_${index}`).textContent = 'Error loading';
+                });
+            });
+            
+            setupEventListeners();
+        }
+        
+        function setupEventListeners() {
+            // Select all checkbox
+            document.getElementById('selectAll').addEventListener('change', (e) => {
+                // Only select/deselect visible sheets
+                document.querySelectorAll('.sheet-checkbox').forEach(cb => {
+                    const sheetItem = cb.closest('.sheet-item');
+                    if (!sheetItem.classList.contains('hidden-by-search')) {
+                        cb.checked = e.target.checked;
+                        updateSheetItemStyle(cb);
+                    }
+                });
+                updateButtons();
+            });
+            
+            // Individual checkboxes
+            document.querySelectorAll('.sheet-checkbox').forEach(cb => {
+                cb.addEventListener('change', (e) => {
+                    updateSheetItemStyle(e.target);
+                    updateButtons();
+                    updateSelectAllState();
+                });
+            });
+            
+            // Download button
+            document.getElementById('downloadBtn').addEventListener('click', downloadCombinedExcel);
+            
+            // Preview button
+            document.getElementById('previewBtn').addEventListener('click', previewData);
+            
+            // Search functionality
+            const searchInput = document.getElementById('searchInput');
+            const searchClear = document.getElementById('searchClear');
+            
+            searchInput.addEventListener('input', (e) => {
+                filterSheets(e.target.value);
+                searchClear.classList.toggle('visible', e.target.value.length > 0);
+            });
+            
+            searchClear.addEventListener('click', () => {
+                searchInput.value = '';
+                filterSheets('');
+                searchClear.classList.remove('visible');
+                searchInput.focus();
+            });
+            
+            // Update initial count
+            updateMatchCount();
+        }
+        
+        function filterSheets(searchTerm) {
+            const term = searchTerm.toLowerCase().trim();
+            const sheetItems = document.querySelectorAll('.sheet-item');
+            let visibleCount = 0;
+            
+            sheetItems.forEach(item => {
+                const label = item.querySelector('label');
+                if (!label) return;
+                
+                const sheetName = label.textContent.toLowerCase();
+                const matches = term === '' || sheetName.includes(term);
+                
+                if (matches) {
+                    item.classList.remove('hidden-by-search');
+                    visibleCount++;
+                } else {
+                    item.classList.add('hidden-by-search');
+                }
+            });
+            
+            // Show/hide no results message
+            const sheetsList = document.getElementById('sheetsList');
+            let noResults = sheetsList.querySelector('.no-results');
+            
+            if (visibleCount === 0 && term !== '') {
+                if (!noResults) {
+                    noResults = document.createElement('div');
+                    noResults.className = 'no-results';
+                    noResults.innerHTML = `
+                        <div class="no-results-icon">🔍</div>
+                        <p>No sheets found matching "${escapeHtml(searchTerm)}"</p>
+                    `;
+                    sheetsList.appendChild(noResults);
+                } else {
+                    noResults.querySelector('p').textContent = `No sheets found matching "${searchTerm}"`;
+                    noResults.style.display = 'block';
+                }
+            } else if (noResults) {
+                noResults.style.display = 'none';
+            }
+            
+            updateMatchCount(visibleCount, term);
+            updateSelectAllState();
+        }
+        
+        function updateMatchCount(visibleCount, searchTerm) {
+            const matchCountEl = document.getElementById('matchCount');
+            const totalSheets = document.querySelectorAll('.sheet-item').length;
+            
+            if (searchTerm && searchTerm.length > 0) {
+                matchCountEl.textContent = `(${visibleCount} of ${totalSheets})`;
+            } else {
+                matchCountEl.textContent = totalSheets > 0 ? `(${totalSheets})` : '';
+            }
+        }
+        
+        function updateSheetItemStyle(checkbox) {
+            const sheetItem = checkbox.closest('.sheet-item');
+            if (checkbox.checked) {
+                sheetItem.classList.add('selected');
+            } else {
+                sheetItem.classList.remove('selected');
+            }
+        }
+        
+        function updateSelectAllState() {
+            // Only consider visible checkboxes (not hidden by search)
+            const visibleItems = document.querySelectorAll('.sheet-item:not(.hidden-by-search)');
+            const visibleCheckboxes = Array.from(visibleItems).map(item => item.querySelector('.sheet-checkbox')).filter(Boolean);
+            const checkedVisible = visibleCheckboxes.filter(cb => cb.checked);
+            const selectAllCheckbox = document.getElementById('selectAll');
+            
+            if (visibleCheckboxes.length === 0 || checkedVisible.length === 0) {
+                selectAllCheckbox.checked = false;
+                selectAllCheckbox.indeterminate = false;
+            } else if (checkedVisible.length === visibleCheckboxes.length) {
+                selectAllCheckbox.checked = true;
+                selectAllCheckbox.indeterminate = false;
+            } else {
+                selectAllCheckbox.checked = false;
+                selectAllCheckbox.indeterminate = true;
+            }
+        }
+        
+        function updateButtons() {
+            const selectedCount = document.querySelectorAll('.sheet-checkbox:checked').length;
+            document.getElementById('downloadBtn').disabled = selectedCount === 0;
+            document.getElementById('previewBtn').disabled = selectedCount === 0;
+        }
+        
+        function getSelectedWorksheets() {
+            const selected = [];
+            document.querySelectorAll('.sheet-checkbox:checked').forEach(cb => {
+                const index = parseInt(cb.dataset.index);
+                selected.push(worksheets[index]);
+            });
+            return selected;
+        }
+        
+        async function fetchAllData(selectedSheets) {
+            const allData = {};
+            
+            for (let i = 0; i < selectedSheets.length; i++) {
+                const ws = selectedSheets[i];
+                showStatus(`<span class="spinner"></span> Fetching data from "${ws.name}" (${i + 1}/${selectedSheets.length})...`, 'loading');
+                
+                try {
+                    const summaryData = await ws.getSummaryDataAsync();
+                    const columns = summaryData.columns.map(col => col.fieldName);
+                    const rows = summaryData.data.map(row => 
+                        row.map(cell => cell.formattedValue)
+                    );
+                    
+                    // Check if this is a Measure Names/Values format and pivot it
+                    const pivotedData = pivotMeasureData(columns, rows);
+                    
+                    allData[ws.name] = pivotedData;
+                } catch (err) {
+                    console.error(`Error fetching data from ${ws.name}:`, err);
+                    throw new Error(`Failed to fetch data from "${ws.name}": ${err.message}`);
+                }
+            }
+            
+            return allData;
+        }
+        
+        /**
+         * Pivots data from long format to wide format (crosstab)
+         * Handles both:
+         * 1. Measure Names/Values pivoting
+         * 2. Dimension column pivoting (e.g., DPD Bucket Group becoming column headers)
+         */
+        function pivotMeasureData(columns, rows) {
+            if (rows.length === 0) {
+                return { columns, rows, headerHierarchy: null };
+            }
+            
+            console.log('Original columns:', columns);
+            console.log('Original row count:', rows.length);
+            
+            // Step 1: Handle Measure Names/Values if present
+            let currentColumns = [...columns];
+            let currentRows = rows.map(r => [...r]);
+            
+            const measureNamesIndex = currentColumns.findIndex(col => 
+                col.toLowerCase().includes('measure names') || col === 'Measure Names'
+            );
+            const measureValuesIndex = currentColumns.findIndex(col => 
+                col.toLowerCase().includes('measure values') || col === 'Measure Values'
+            );
+            
+            if (measureNamesIndex !== -1 && measureValuesIndex !== -1) {
+                const result = pivotOnMeasures(currentColumns, currentRows, measureNamesIndex, measureValuesIndex);
+                currentColumns = result.columns;
+                currentRows = result.rows;
+                console.log('After measure pivot - columns:', currentColumns, 'rows:', currentRows.length);
+            }
+            
+            // Step 2: Check if we need to pivot a dimension column
+            // This handles cases like DPD Bucket Group where a dimension should become column headers
+            const dimensionPivotResult = pivotOnDimension(currentColumns, currentRows);
+            
+            // Step 3: Sort rows by date column (if present)
+            const sortedRows = sortRowsByDate(dimensionPivotResult.columns, dimensionPivotResult.rows);
+            
+            return {
+                columns: sortedRows.columns,
+                rows: sortedRows.rows,
+                headerHierarchy: dimensionPivotResult.headerHierarchy || null
+            };
+        }
+        
+        /**
+         * Sorts rows by date column in chronological order
+         * Handles multiple formats:
+         * - "Jan 25", "Feb 25" (short month + year)
+         * - "Thursday, 1 January 2026" (full date with day name)
+         * - "1 January 2026", "January 1, 2026" (various full date formats)
+         */
+        function sortRowsByDate(columns, rows) {
+            if (rows.length === 0) {
+                return { columns, rows };
+            }
+            
+            // Month order mapping
+            const monthOrder = {
+                'jan': 1, 'january': 1,
+                'feb': 2, 'february': 2,
+                'mar': 3, 'march': 3,
+                'apr': 4, 'april': 4,
+                'may': 5,
+                'jun': 6, 'june': 6,
+                'jul': 7, 'july': 7,
+                'aug': 8, 'august': 8,
+                'sep': 9, 'sept': 9, 'september': 9,
+                'oct': 10, 'october': 10,
+                'nov': 11, 'november': 11,
+                'dec': 12, 'december': 12
+            };
+            
+            // Find the date column (usually first column, or column containing month/date patterns)
+            let dateColIndex = -1;
+            
+            for (let colIndex = 0; colIndex < columns.length; colIndex++) {
+                const sampleValues = rows.slice(0, 5).map(r => r[colIndex]?.toLowerCase() || '');
+                const hasDatePattern = sampleValues.some(v => {
+                    // Check for month names anywhere in the string
+                    return /(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)/i.test(v);
+                });
+                
+                if (hasDatePattern) {
+                    dateColIndex = colIndex;
+                    break;
+                }
+            }
+            
+            if (dateColIndex === -1) {
+                console.log('No date column found for sorting');
+                return { columns, rows };
+            }
+            
+            console.log(`Sorting by date column: "${columns[dateColIndex]}" (index ${dateColIndex})`);
+            
+            // Parse date value to sortable number (YYYYMMDD format)
+            const parseDateValue = (value) => {
+                if (!value) return 99999999;
+                const v = value.toLowerCase().trim();
+                
+                // Try to extract day, month, year from various formats
+                let day = 1, month = 0, year = 0;
+                
+                // Pattern 1: "Thursday, 1 January 2026" or "1 January 2026"
+                const fullDateMatch = v.match(/(\d{1,2})\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\s+(\d{4})/i);
+                if (fullDateMatch) {
+                    day = parseInt(fullDateMatch[1]);
+                    month = monthOrder[fullDateMatch[2].toLowerCase()] || 0;
+                    year = parseInt(fullDateMatch[3]);
+                    return year * 10000 + month * 100 + day;
+                }
+                
+                // Pattern 2: "January 1, 2026"
+                const usDateMatch = v.match(/(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\s+(\d{1,2}),?\s+(\d{4})/i);
+                if (usDateMatch) {
+                    month = monthOrder[usDateMatch[1].toLowerCase()] || 0;
+                    day = parseInt(usDateMatch[2]);
+                    year = parseInt(usDateMatch[3]);
+                    return year * 10000 + month * 100 + day;
+                }
+                
+                // Pattern 3: "Jan 25" or "January 25" (short format, assume current century)
+                const shortMatch = v.match(/^(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\s*['']?(\d{2,4})?/i);
+                if (shortMatch) {
+                    month = monthOrder[shortMatch[1].toLowerCase()] || 0;
+                    year = shortMatch[2] ? parseInt(shortMatch[2]) : 2000;
+                    if (year < 100) {
+                        year = year > 50 ? 1900 + year : 2000 + year;
+                    }
+                    return year * 10000 + month * 100 + 1;
+                }
+                
+                // Pattern 4: Just try to find any date-like content
+                const anyMonthMatch = v.match(/(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*/i);
+                const anyYearMatch = v.match(/(\d{4})/);
+                const anyDayMatch = v.match(/\b(\d{1,2})\b/);
+                
+                if (anyMonthMatch) {
+                    month = monthOrder[anyMonthMatch[1].toLowerCase()] || 0;
+                }
+                if (anyYearMatch) {
+                    year = parseInt(anyYearMatch[1]);
+                }
+                if (anyDayMatch) {
+                    day = parseInt(anyDayMatch[1]);
+                    if (day > 31) day = 1; // Probably not a day
+                }
+                
+                if (month > 0) {
+                    return (year || 2000) * 10000 + month * 100 + (day || 1);
+                }
+                
+                return 99999999; // Non-date values go to end
+            };
+            
+            // Detect sort direction from original data (first few rows)
+            // If first date > second date, it's descending (newest first like Tableau often shows)
+            let sortDirection = 1; // 1 = ascending, -1 = descending
+            
+            if (rows.length >= 2) {
+                const firstDate = parseDateValue(rows[0][dateColIndex]);
+                const secondDate = parseDateValue(rows[1][dateColIndex]);
+                
+                // Check if data appears to be in descending order
+                if (firstDate > secondDate && firstDate !== 99999999 && secondDate !== 99999999) {
+                    sortDirection = -1;
+                    console.log('Detected descending date order (newest first)');
+                } else {
+                    console.log('Detected ascending date order (oldest first)');
+                }
+            }
+            
+            // Sort rows maintaining the detected direction
+            const sortedRows = [...rows].sort((a, b) => {
+                const dateA = parseDateValue(a[dateColIndex]);
+                const dateB = parseDateValue(b[dateColIndex]);
+                return (dateA - dateB) * sortDirection;
+            });
+            
+            console.log('Rows sorted by date');
+            
+            return { columns, rows: sortedRows };
+        }
+        
+        /**
+         * Pivots Measure Names/Values columns
+         */
+        function pivotOnMeasures(columns, rows, measureNamesIndex, measureValuesIndex) {
+            // Get dimension columns (all columns except Measure Names and Measure Values)
+            const dimensionIndices = columns.map((col, i) => i)
+                .filter(i => i !== measureNamesIndex && i !== measureValuesIndex);
+            const dimensionColumns = dimensionIndices.map(i => columns[i]);
+            
+            // Get unique measure names (preserving order of first appearance)
+            const measureNames = [];
+            const measureNamesSet = new Set();
+            rows.forEach(row => {
+                const measureName = row[measureNamesIndex];
+                if (measureName && !measureNamesSet.has(measureName)) {
+                    measureNamesSet.add(measureName);
+                    measureNames.push(measureName);
+                }
+            });
+            
+            // Create new columns: dimensions + each measure name
+            const newColumns = [...dimensionColumns, ...measureNames];
+            
+            // Group rows by dimension values
+            const groupedData = new Map();
+            
+            rows.forEach(row => {
+                const dimKey = dimensionIndices.map(i => row[i] || '').join('|||');
+                
+                if (!groupedData.has(dimKey)) {
+                    const newRow = {};
+                    dimensionIndices.forEach((origIdx, newIdx) => {
+                        newRow[dimensionColumns[newIdx]] = row[origIdx];
+                    });
+                    measureNames.forEach(m => {
+                        newRow[m] = '';
+                    });
+                    groupedData.set(dimKey, newRow);
+                }
+                
+                const measureName = row[measureNamesIndex];
+                const measureValue = row[measureValuesIndex];
+                if (measureName) {
+                    groupedData.get(dimKey)[measureName] = measureValue || '';
+                }
+            });
+            
+            const newRows = Array.from(groupedData.values()).map(rowObj => {
+                return newColumns.map(col => rowObj[col] || '');
+            });
+            
+            return { columns: newColumns, rows: newRows };
+        }
+        
+        /**
+         * Detects and pivots dimension columns that should become column headers
+         * Handles multiple pivot columns (e.g., name + Tenure Bucket becoming name_Tenure combined headers)
+         * Also handles sparse data where not every row key has every pivot value
+         */
+        function pivotOnDimension(columns, rows) {
+            if (rows.length === 0 || columns.length < 2) {
+                return { columns, rows, headerHierarchy: null };
+            }
+            
+            console.log('Checking for dimension pivot. Columns:', columns);
+            
+            // Check if first column has duplicates (same value appears multiple times)
+            const firstColValues = rows.map(r => r[0]);
+            const uniqueFirstCol = new Set(firstColValues);
+            
+            // If no duplicates in first column, no pivoting needed
+            if (uniqueFirstCol.size === rows.length) {
+                console.log('No dimension pivoting needed - no duplicates in first column');
+                return { columns, rows, headerHierarchy: null };
+            }
+            
+            // Calculate duplication ratio
+            const duplicationRatio = rows.length / uniqueFirstCol.size;
+            console.log(`First column has ${uniqueFirstCol.size} unique values, ${rows.length} rows, duplication ratio: ${duplicationRatio.toFixed(2)}`);
+            
+            if (duplicationRatio < 1.5) {
+                console.log('Duplication ratio too low for pivot');
+                return { columns, rows, headerHierarchy: null };
+            }
+            
+            // Find ALL categorical columns that should be pivoted
+            const pivotColumns = [];
+            const valueColumns = [];
+            
+            for (let colIndex = 1; colIndex < columns.length; colIndex++) {
+                const colValues = rows.map(r => r[colIndex]);
+                const uniqueValues = [...new Set(colValues)].filter(v => v !== '' && v !== null && v !== undefined);
+                
+                // Check if this is a categorical column (should be pivoted)
+                const isCategorical = isCategoricalColumn(uniqueValues, rows.length, colIndex, columns[colIndex]);
+                
+                if (isCategorical) {
+                    pivotColumns.push({
+                        index: colIndex,
+                        name: columns[colIndex],
+                        uniqueValues: uniqueValues
+                    });
+                    console.log(`Pivot column detected: "${columns[colIndex]}" with ${uniqueValues.length} values`);
+                } else {
+                    valueColumns.push(colIndex);
+                    console.log(`Value column detected: "${columns[colIndex]}"`);
+                }
+            }
+            
+            // If no pivot columns found, return as-is
+            if (pivotColumns.length === 0) {
+                console.log('No pivot columns found');
+                return { columns, rows, headerHierarchy: null };
+            }
+            
+            // If no value columns but we have pivot columns, the last pivot column might actually be a value
+            if (valueColumns.length === 0 && pivotColumns.length > 1) {
+                const lastPivot = pivotColumns.pop();
+                valueColumns.push(lastPivot.index);
+                console.log(`Reassigned "${lastPivot.name}" as value column`);
+            }
+            
+            // Perform multi-column pivot
+            return performMultiColumnPivot(columns, rows, pivotColumns, valueColumns);
+        }
+        
+        /**
+         * Determines if a column is categorical (should be pivoted) or a value column
+         */
+        function isCategoricalColumn(uniqueValues, totalRows, colIndex, colName) {
+            // Too few or too many unique values = not categorical
+            if (uniqueValues.length < 2 || uniqueValues.length > 100) {
+                return false;
+            }
+            
+            // If unique values is close to total rows, it's likely a value column
+            if (uniqueValues.length > totalRows * 0.5) {
+                return false;
+            }
+            
+            // Check if values look like percentages or numbers (value column)
+            const numericLikeCount = uniqueValues.filter(v => {
+                const str = String(v).trim();
+                // Check for percentage
+                if (str.endsWith('%')) return true;
+                // Check for pure number
+                if (!isNaN(parseFloat(str)) && isFinite(str)) {
+                    // But not if it's clearly a category like "1", "2", "3"
+                    const num = parseFloat(str);
+                    if (num > 100 || (num !== Math.floor(num))) return true;
+                }
+                return false;
+            }).length;
+            
+            if (numericLikeCount > uniqueValues.length * 0.5) {
+                return false;
+            }
+            
+            // Check column name for hints
+            const lowerName = colName.toLowerCase();
+            const valueKeywords = ['amount', 'count', 'sum', 'avg', 'total', 'agg(', 'value', 'number'];
+            const categoryKeywords = ['name', 'type', 'bucket', 'group', 'category', 'status', 'tenure'];
+            
+            if (valueKeywords.some(kw => lowerName.includes(kw))) {
+                return false;
+            }
+            if (categoryKeywords.some(kw => lowerName.includes(kw))) {
+                return true;
+            }
+            
+            // Default: if few unique values relative to rows, it's categorical
+            return uniqueValues.length < totalRows * 0.3;
+        }
+        
+        /**
+         * Performs pivot on multiple categorical columns
+         * Creates combined column headers and stores hierarchy for Excel merged headers
+         * PRESERVES EXACT ORDER from Tableau dashboard view
+         */
+        function performMultiColumnPivot(columns, rows, pivotColumns, valueColIndices) {
+            // Row key is the first column
+            const rowKeyIndex = 0;
+            const rowKeyName = columns[rowKeyIndex];
+            
+            // Get unique row keys in their original order (preserves Tableau's row order)
+            const rowKeyOrder = [];
+            const rowKeySeen = new Set();
+            rows.forEach(row => {
+                const key = row[rowKeyIndex];
+                if (key && !rowKeySeen.has(key)) {
+                    rowKeySeen.add(key);
+                    rowKeyOrder.push(key);
+                }
+            });
+            
+            // Get unique values for each pivot column (preserving order from Tableau)
+            const pivotUniqueValues = pivotColumns.map(pc => {
+                const seen = new Set();
+                const unique = [];
+                rows.forEach(row => {
+                    const val = row[pc.index];
+                    if (val && !seen.has(val)) {
+                        seen.add(val);
+                        unique.push(val);
+                    }
+                });
+                return { name: pc.name, values: unique };
+            });
+            
+            // Get all unique combinations of pivot column values (preserving order)
+            const comboOrder = [];
+            const comboSeen = new Set();
+            rows.forEach(row => {
+                const combo = pivotColumns.map(pc => row[pc.index]).join('|||');
+                if (!comboSeen.has(combo)) {
+                    comboSeen.add(combo);
+                    comboOrder.push(combo);
+                }
+            });
+            
+            // Sort combinations by first pivot column order, then second, etc.
+            // This maintains Tableau's column order (left to right)
+            const sortedCombinations = [...comboOrder].sort((a, b) => {
+                const partsA = a.split('|||');
+                const partsB = b.split('|||');
+                for (let i = 0; i < pivotColumns.length; i++) {
+                    const orderA = pivotUniqueValues[i].values.indexOf(partsA[i]);
+                    const orderB = pivotUniqueValues[i].values.indexOf(partsB[i]);
+                    if (orderA !== orderB) return orderA - orderB;
+                }
+                return 0;
+            });
+            
+            console.log(`Found ${sortedCombinations.length} unique pivot combinations`);
+            
+            // Build header hierarchy for Excel merged cells
+            const headerHierarchy = {
+                levels: pivotColumns.length,
+                rowKeyName: rowKeyName,
+                pivotColumns: pivotUniqueValues,
+                combinations: sortedCombinations.map(c => c.split('|||')),
+                valueColumns: valueColIndices.map(vi => columns[vi])
+            };
+            
+            // Build new columns (flat for data, but store hierarchy)
+            const newColumns = [rowKeyName];
+            
+            if (valueColIndices.length <= 1) {
+                sortedCombinations.forEach(combo => {
+                    newColumns.push(combo.replace(/\|\|\|/g, '_'));
+                });
+            } else {
+                sortedCombinations.forEach(combo => {
+                    valueColIndices.forEach(vi => {
+                        newColumns.push(`${combo.replace(/\|\|\|/g, '_')}_${columns[vi]}`);
+                    });
+                });
+            }
+            
+            // Group data by row key (using Map to accumulate values)
+            const groupedData = new Map();
+            
+            // Initialize all row keys in their original order
+            rowKeyOrder.forEach(rowKey => {
+                const newRow = { [rowKeyName]: rowKey };
+                if (valueColIndices.length <= 1) {
+                    sortedCombinations.forEach(c => {
+                        newRow[c.replace(/\|\|\|/g, '_')] = '';
+                    });
+                } else {
+                    sortedCombinations.forEach(c => {
+                        const cFlat = c.replace(/\|\|\|/g, '_');
+                        valueColIndices.forEach(vi => {
+                            newRow[`${cFlat}_${columns[vi]}`] = '';
+                        });
+                    });
+                }
+                groupedData.set(rowKey, newRow);
+            });
+            
+            // Fill in the values
+            rows.forEach(row => {
+                const rowKey = row[rowKeyIndex];
+                const combo = pivotColumns.map(pc => row[pc.index]).join('|||');
+                const comboFlat = combo.replace(/\|\|\|/g, '_');
+                
+                if (groupedData.has(rowKey)) {
+                    if (valueColIndices.length <= 1) {
+                        const valueColIndex = valueColIndices[0] || pivotColumns[pivotColumns.length - 1].index;
+                        groupedData.get(rowKey)[comboFlat] = row[valueColIndex] || '';
+                    } else {
+                        valueColIndices.forEach(vi => {
+                            groupedData.get(rowKey)[`${comboFlat}_${columns[vi]}`] = row[vi] || '';
+                        });
+                    }
+                }
+            });
+            
+            // Convert to array format, maintaining the original row order from Tableau
+            const newRows = rowKeyOrder.map(rowKey => {
+                const rowObj = groupedData.get(rowKey);
+                return newColumns.map(col => rowObj[col] || '');
+            });
+            
+            console.log(`Multi-column pivot complete: ${columns.length} cols -> ${newColumns.length} cols, ${rows.length} rows -> ${newRows.length} rows`);
+            
+            return { 
+                columns: newColumns, 
+                rows: newRows,
+                headerHierarchy: headerHierarchy
+            };
+        }
+        
+        async function downloadCombinedExcel() {
+            const selectedSheets = getSelectedWorksheets();
+            
+            if (selectedSheets.length === 0) {
+                showStatus('Please select at least one sheet', 'error');
+                return;
+            }
+            
+            // Get user options
+            const includeIndividual = document.getElementById('includeIndividual').checked;
+            const includeCombined = document.getElementById('includeCombined').checked;
+            
+            if (!includeIndividual && !includeCombined) {
+                showStatus('Please select at least one download option (Individual or Combined sheets)', 'error');
+                return;
+            }
+            
+            try {
+                const allData = await fetchAllData(selectedSheets);
+                
+                showStatus('<span class="spinner"></span> Creating Excel file...', 'loading');
+                
+                // Create workbook
+                const wb = XLSX.utils.book_new();
+                let sheetsAdded = 0;
+                
+                // Create individual sheets for each selected worksheet (if option selected)
+                if (includeIndividual) {
+                    for (const [sheetName, data] of Object.entries(allData)) {
+                        const ws = createExcelSheetWithHierarchy(data);
+                        
+                        // Truncate sheet name to 31 chars (Excel limit) and remove invalid chars
+                        const safeSheetName = sheetName.substring(0, 31).replace(/[\\\/\?\*\[\]]/g, '_');
+                        XLSX.utils.book_append_sheet(wb, ws, safeSheetName);
+                        sheetsAdded++;
+                    }
+                }
+                
+                // Create a "Combined" sheet with all data side by side (if option selected)
+                if (includeCombined) {
+                    const combinedData = createCombinedSheet(allData);
+                    const combinedWs = XLSX.utils.aoa_to_sheet(combinedData);
+                    
+                    // Auto-size columns for combined sheet
+                    if (combinedData.length > 0) {
+                        const combinedColWidths = combinedData[0].map((_, colIndex) => {
+                            const maxLen = Math.max(
+                                ...combinedData.map(row => (row[colIndex] || '').toString().length)
+                            );
+                            return { wch: Math.min(maxLen + 2, 30) };
+                        });
+                        combinedWs['!cols'] = combinedColWidths;
+                    }
+                    
+                    XLSX.utils.book_append_sheet(wb, combinedWs, 'Combined');
+                    sheetsAdded++;
+                }
+                
+                // Generate filename with timestamp
+                const now = new Date();
+                const timestamp = now.toISOString().slice(0, 10);
+                const time = now.toTimeString().slice(0, 5).replace(':', '');
+                const filename = `Report_${timestamp}_${time}.xlsx`;
+                
+                // Download
+                XLSX.writeFile(wb, filename);
+                
+                // Build success message based on options
+                let successMsg = `✅ Successfully downloaded "${filename}" with `;
+                const parts = [];
+                if (includeIndividual) {
+                    parts.push(`${selectedSheets.length} individual sheet${selectedSheets.length > 1 ? 's' : ''}`);
+                }
+                if (includeCombined) {
+                    parts.push('1 combined sheet');
+                }
+                successMsg += parts.join(' + ') + '!';
+                
+                showStatus(successMsg, 'success');
+                
+            } catch (err) {
+                showStatus(`❌ Error: ${err.message}`, 'error');
+                console.error(err);
+            }
+        }
+        
+        /**
+         * Creates Excel sheet with hierarchical headers (merged cells) like Tableau crosstab
+         * Matches EXACT Tableau design with all hierarchy levels
+         */
+        function createExcelSheetWithHierarchy(data) {
+            const { columns, rows, headerHierarchy } = data;
+            
+            // If no hierarchy info, create simple sheet with single header row
+            if (!headerHierarchy || !headerHierarchy.combinations || headerHierarchy.combinations.length === 0) {
+                const wsData = [columns, ...rows];
+                const ws = XLSX.utils.aoa_to_sheet(wsData);
+                ws['!cols'] = columns.map((col, i) => {
+                    const maxLen = Math.max(col.length, ...rows.map(row => (row[i] || '').toString().length));
+                    return { wch: Math.min(maxLen + 2, 50) };
+                });
+                return ws;
+            }
+            
+            const { rowKeyName, pivotColumns, combinations, valueColumns } = headerHierarchy;
+            const numPivotLevels = pivotColumns.length;
+            const hasMultipleValueCols = valueColumns && valueColumns.length > 1;
+            const colsPerCombo = hasMultipleValueCols ? valueColumns.length : 1;
+            
+            // Calculate total header rows:
+            // - One row per pivot level
+            // - Plus one row for value column names if multiple value columns
+            const totalHeaderRows = hasMultipleValueCols ? numPivotLevels + 1 : numPivotLevels;
+            
+            // Total data columns = 1 (row key) + combinations * cols per combo
+            const totalDataCols = 1 + combinations.length * colsPerCombo;
+            
+            console.log(`Creating hierarchical Excel: ${numPivotLevels} pivot levels, ${combinations.length} combinations, ${totalHeaderRows} header rows, ${totalDataCols} columns`);
+            
+            // Initialize header rows with empty strings
+            const headerRows = [];
+            for (let r = 0; r < totalHeaderRows; r++) {
+                headerRows.push(new Array(totalDataCols).fill(''));
+            }
+            
+            // Set row key name in the last header row, first column
+            headerRows[totalHeaderRows - 1][0] = rowKeyName;
+            
+            // Track merges
+            const merges = [];
+            
+            // Merge row key column vertically if multiple header rows
+            if (totalHeaderRows > 1) {
+                merges.push({ s: { r: 0, c: 0 }, e: { r: totalHeaderRows - 1, c: 0 } });
+            }
+            
+            // Build a map to track header spans at each level
+            // Key: level + '|' + path (e.g., "0|Advance settlement loan" or "1|Advance settlement loan|30 to 59 Days")
+            const headerSpans = new Map();
+            
+            combinations.forEach((combo, comboIdx) => {
+                const baseCol = 1 + comboIdx * colsPerCombo;
+                
+                // For each pivot level, track the span
+                for (let level = 0; level < numPivotLevels; level++) {
+                    const path = combo.slice(0, level + 1).join('|');
+                    const key = `${level}|${path}`;
+                    
+                    if (!headerSpans.has(key)) {
+                        headerSpans.set(key, {
+                            value: combo[level],
+                            level: level,
+                            startCol: baseCol,
+                            endCol: baseCol + colsPerCombo - 1
+                        });
+                    } else {
+                        // Extend the span
+                        const span = headerSpans.get(key);
+                        span.endCol = baseCol + colsPerCombo - 1;
+                    }
+                }
+                
+                // Add value column headers in the last row (if multiple value columns)
+                if (hasMultipleValueCols) {
+                    valueColumns.forEach((valCol, valIdx) => {
+                        headerRows[totalHeaderRows - 1][baseCol + valIdx] = valCol;
+                    });
+                }
+            });
+            
+            // Apply header values and create merges
+            headerSpans.forEach((span, key) => {
+                const { value, level, startCol, endCol } = span;
+                
+                // Set the header value
+                headerRows[level][startCol] = value;
+                
+                // Create merge if spans multiple columns
+                if (endCol > startCol) {
+                    merges.push({
+                        s: { r: level, c: startCol },
+                        e: { r: level, c: endCol }
+                    });
+                }
+            });
+            
+            // For single value column, the last pivot level values are already set
+            // But we need to make sure they're in the correct row
+            if (!hasMultipleValueCols && numPivotLevels >= 1) {
+                // Values are already set from headerSpans
+            }
+            
+            // Combine header rows with data rows
+            const wsData = [...headerRows, ...rows];
+            
+            // Create worksheet
+            const ws = XLSX.utils.aoa_to_sheet(wsData);
+            
+            // Apply merges
+            if (merges.length > 0) {
+                ws['!merges'] = merges;
+            }
+            
+            // Auto-size columns based on content
+            ws['!cols'] = [];
+            for (let c = 0; c < totalDataCols; c++) {
+                let maxLen = 8; // minimum width
+                wsData.forEach(row => {
+                    const cellVal = row[c];
+                    if (cellVal !== null && cellVal !== undefined) {
+                        const len = cellVal.toString().length;
+                        if (len > maxLen) maxLen = len;
+                    }
+                });
+                ws['!cols'].push({ wch: Math.min(maxLen + 2, 50) });
+            }
+            
+            // Style the header rows (make them bold) - Note: requires xlsx-style for full styling
+            // Basic styling through cell properties
+            for (let r = 0; r < totalHeaderRows; r++) {
+                for (let c = 0; c < totalDataCols; c++) {
+                    const cellRef = XLSX.utils.encode_cell({ r, c });
+                    if (ws[cellRef]) {
+                        ws[cellRef].s = {
+                            font: { bold: true },
+                            alignment: { horizontal: 'center', vertical: 'center' },
+                            fill: { fgColor: { rgb: 'E0E0E0' } }
+                        };
+                    }
+                }
+            }
+            
+            return ws;
+        }
+        
+        function createCombinedSheet(allData) {
+            // Find the maximum number of rows
+            let maxRows = 0;
+            const sheets = Object.entries(allData);
+            
+            sheets.forEach(([name, data]) => {
+                maxRows = Math.max(maxRows, data.rows.length + 2); // +2 for sheet name header and column headers
+            });
+            
+            // Build combined data array
+            const combined = [];
+            
+            for (let rowIndex = 0; rowIndex < maxRows; rowIndex++) {
+                const row = [];
+                
+                sheets.forEach(([sheetName, data], sheetIndex) => {
+                    // Add separator column between sheets (except first)
+                    if (sheetIndex > 0) {
+                        row.push(''); // Empty separator column
+                    }
+                    
+                    if (rowIndex === 0) {
+                        // First row - sheet names
+                        row.push(sheetName);
+                        for (let i = 1; i < data.columns.length; i++) {
+                            row.push('');
+                        }
+                    } else if (rowIndex === 1) {
+                        // Second row - column headers
+                        data.columns.forEach(col => {
+                            row.push(col);
+                        });
+                    } else {
+                        // Data rows
+                        const dataRowIndex = rowIndex - 2;
+                        if (dataRowIndex < data.rows.length) {
+                            data.rows[dataRowIndex].forEach(cell => {
+                                row.push(cell || '');
+                            });
+                        } else {
+                            // Fill with empty cells if this sheet has fewer rows
+                            data.columns.forEach(() => {
+                                row.push('');
+                            });
+                        }
+                    }
+                });
+                
+                combined.push(row);
+            }
+            
+            return combined;
+        }
+        
+        async function previewData() {
+            const selectedSheets = getSelectedWorksheets();
+            
+            if (selectedSheets.length === 0) {
+                showStatus('Please select at least one sheet', 'error');
+                return;
+            }
+            
+            try {
+                const allData = await fetchAllData(selectedSheets);
+                
+                const previewSection = document.getElementById('previewSection');
+                const previewContent = document.getElementById('previewContent');
+                
+                let html = '';
+                
+                for (const [sheetName, data] of Object.entries(allData)) {
+                    html += `<div class="sheet-preview-title">📋 ${sheetName}</div>`;
+                    html += '<div style="overflow-x: auto;">';
+                    html += buildHierarchicalPreviewTable(data);
+                    html += '</div>';
+                }
+                
+                previewContent.innerHTML = html;
+                previewSection.classList.remove('hidden');
+                
+                showStatus('✅ Preview loaded successfully', 'success');
+                
+                // Scroll to preview
+                previewSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                
+            } catch (err) {
+                showStatus(`❌ Error: ${err.message}`, 'error');
+            }
+        }
+        
+        /**
+         * Builds HTML table with hierarchical headers matching Tableau view
+         */
+        function buildHierarchicalPreviewTable(data) {
+            const { columns, rows, headerHierarchy } = data;
+            
+            // If no hierarchy, show simple table
+            if (!headerHierarchy || !headerHierarchy.combinations || headerHierarchy.combinations.length === 0) {
+                let html = '<table><thead><tr>';
+                columns.forEach(col => {
+                    html += `<th>${escapeHtml(col)}</th>`;
+                });
+                html += '</tr></thead><tbody>';
+                
+                const previewRows = rows.slice(0, 5);
+                previewRows.forEach(row => {
+                    html += '<tr>';
+                    row.forEach(cell => {
+                        html += `<td>${escapeHtml(cell || '')}</td>`;
+                    });
+                    html += '</tr>';
+                });
+                
+                if (rows.length > 5) {
+                    html += `<tr><td colspan="${columns.length}" class="more-rows">... ${rows.length - 5} more rows ...</td></tr>`;
+                }
+                
+                html += '</tbody></table>';
+                return html;
+            }
+            
+            // Build hierarchical headers
+            const { rowKeyName, pivotColumns, combinations, valueColumns } = headerHierarchy;
+            const numPivotLevels = pivotColumns.length;
+            const hasMultipleValueCols = valueColumns && valueColumns.length > 1;
+            const colsPerCombo = hasMultipleValueCols ? valueColumns.length : 1;
+            const totalHeaderRows = hasMultipleValueCols ? numPivotLevels + 1 : numPivotLevels;
+            const totalDataCols = 1 + combinations.length * colsPerCombo;
+            
+            // Build header spans map
+            const headerSpans = new Map();
+            
+            combinations.forEach((combo, comboIdx) => {
+                const baseCol = 1 + comboIdx * colsPerCombo;
+                
+                for (let level = 0; level < numPivotLevels; level++) {
+                    const path = combo.slice(0, level + 1).join('|');
+                    const key = `${level}|${path}`;
+                    
+                    if (!headerSpans.has(key)) {
+                        headerSpans.set(key, {
+                            value: combo[level],
+                            level: level,
+                            startCol: baseCol,
+                            colSpan: colsPerCombo
+                        });
+                    } else {
+                        const span = headerSpans.get(key);
+                        span.colSpan += colsPerCombo;
+                    }
+                }
+            });
+            
+            // Build HTML
+            let html = '<table><thead>';
+            
+            // Build each header row
+            for (let level = 0; level < totalHeaderRows; level++) {
+                html += '<tr>';
+                
+                // Row key column (merged vertically - rowspan only on first row)
+                if (level === 0) {
+                    html += `<th rowspan="${totalHeaderRows}" style="vertical-align: middle; background: #1a5f2a; color: white;">${escapeHtml(rowKeyName)}</th>`;
+                }
+                
+                if (level < numPivotLevels) {
+                    // Get spans for this level
+                    const levelSpans = [];
+                    headerSpans.forEach((span, key) => {
+                        if (span.level === level) {
+                            levelSpans.push(span);
+                        }
+                    });
+                    
+                    // Sort by startCol
+                    levelSpans.sort((a, b) => a.startCol - b.startCol);
+                    
+                    levelSpans.forEach(span => {
+                        const bgColor = level === 0 ? '#1a5f2a' : '#2d7a3e';
+                        html += `<th colspan="${span.colSpan}" style="text-align: center; background: ${bgColor}; color: white;">${escapeHtml(span.value)}</th>`;
+                    });
+                } else if (hasMultipleValueCols) {
+                    // Last row: value column names
+                    combinations.forEach(() => {
+                        valueColumns.forEach(valCol => {
+                            html += `<th style="text-align: center; background: #3d8a4e; color: white;">${escapeHtml(valCol)}</th>`;
+                        });
+                    });
+                }
+                
+                html += '</tr>';
+            }
+            
+            html += '</thead><tbody>';
+            
+            // Data rows (show first 5)
+            const previewRows = rows.slice(0, 5);
+            previewRows.forEach(row => {
+                html += '<tr>';
+                row.forEach((cell, idx) => {
+                    const style = idx === 0 ? 'font-weight: 500;' : '';
+                    html += `<td style="${style}">${escapeHtml(cell || '')}</td>`;
+                });
+                html += '</tr>';
+            });
+            
+            if (rows.length > 5) {
+                html += `<tr><td colspan="${totalDataCols}" class="more-rows">... ${rows.length - 5} more rows ...</td></tr>`;
+            }
+            
+            html += '</tbody></table>';
+            return html;
+        }
+        
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+        
+        function showStatus(message, type) {
+            const status = document.getElementById('status');
+            status.innerHTML = message;
+            status.className = `status ${type}`;
+            status.classList.remove('hidden');
+        }
+    </script>
+</body>
+</html>
